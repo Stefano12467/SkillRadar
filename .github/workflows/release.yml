@@ -1,0 +1,146 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Test & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain (>= 1.85 for edition 2024)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Verify Rust compiler supports edition 2024 (>= 1.85)
+        run: |
+          rustc --version
+          ver=$(rustc --version | awk '{print $2}')
+          major=$(echo "$ver" | cut -d. -f1)
+          minor=$(echo "$ver" | cut -d. -f2)
+          if [ "$major" -lt 1 ] || { [ "$major" -eq 1 ] && [ "$minor" -lt 85 ]; }; then
+            echo "Rust >= 1.85 required for edition 2024, got $ver"
+            exit 1
+          fi
+
+      - name: Run unit and integration tests
+        run: cargo test --all-targets
+
+      - name: Run clippy with warnings denied
+        run: cargo clippy --all-targets -- -D warnings
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: skillradar.exe
+            archive: skillradar-x86_64-pc-windows-msvc.zip
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bin: skillradar
+            archive: skillradar-x86_64-unknown-linux-gnu.tar.gz
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bin: skillradar
+            archive: skillradar-aarch64-apple-darwin.tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (>= 1.85) for ${{ matrix.target }}
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+
+      - name: Verify Rust compiler supports edition 2024 (>= 1.85)
+        shell: bash
+        run: |
+          rustc --version
+          ver=$(rustc --version | awk '{print $2}')
+          major=$(echo "$ver" | cut -d. -f1)
+          minor=$(echo "$ver" | cut -d. -f2)
+          if [ "$major" -lt 1 ] || { [ "$major" -eq 1 ] && [ "$minor" -lt 85 ]; }; then
+            echo "Rust >= 1.85 required for edition 2024, got $ver"
+            exit 1
+          fi
+
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Package release assets (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p staging/skills dist
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" staging/
+          cp README.md LICENSE staging/
+          cp -R skills/skill-radar staging/skills/
+          tar -C staging -czf "dist/${{ matrix.archive }}" .
+
+      - name: Package release assets (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path staging\skills, dist | Out-Null
+          Copy-Item "target\${{ matrix.target }}\release\${{ matrix.bin }}" staging\
+          Copy-Item "target\${{ matrix.target }}\release\${{ matrix.bin }}" dist\skillradar-x86_64-pc-windows-msvc.exe
+          Copy-Item README.md, LICENSE staging\
+          Copy-Item -Recurse skills\skill-radar staging\skills\
+          Compress-Archive -Path staging\* -DestinationPath "dist\${{ matrix.archive }}"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Create GitHub Release and upload binaries
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PRERELEASE_FLAG=""
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/* \
+              --title "SkillRadar ${GITHUB_REF_NAME}" \
+              --generate-notes \
+              ${PRERELEASE_FLAG}
+          fi

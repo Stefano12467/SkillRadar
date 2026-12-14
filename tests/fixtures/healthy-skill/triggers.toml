@@ -1,0 +1,15 @@
+min_score = 0.12
+
+should_trigger = [
+  "Generate a Rust crate changelog from git commit history",
+  "Summarize git tags into semantic version release notes",
+  "Prepare a crate release CHANGELOG.md from recent commits",
+  "Write Rust release notes using git commit history",
+]
+
+should_not_trigger = [
+  "Deploy Kubernetes Helm charts and rolling updates to production",
+  "Optimize PostgreSQL query plans and create B-tree indexes",
+  "Audit TypeScript React components for WCAG accessibility",
+  "Configure Docker Swarm ingress TLS certificates",
+]

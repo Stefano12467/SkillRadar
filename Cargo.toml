@@ -1,0 +1,25 @@
+[package]
+name = "skillradar"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Zero-dependency offline linter, context budget analyzer, trigger collision detector, and OWASP AST10 security auditor for Agent Skills (SKILL.md)."
+readme = "README.md"
+keywords = ["ai-agents", "skills", "security", "owasp", "linter"]
+categories = ["command-line-utilities", "development-tools"]
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions", "derive"] }
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+unicode-width = "0.1.14"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

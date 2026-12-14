@@ -1,0 +1,3 @@
+interface:
+  display_name: "Broken Codex YAML"
+	bad_tab_indent: true

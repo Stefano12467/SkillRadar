@@ -1,0 +1,8 @@
+/target/
+**/*.rs.bk
+*.pdb
+skillradar.exe
+*.exe
+*.sarif
+.DS_Store
+Thumbs.db
