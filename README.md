@@ -13,16 +13,22 @@ It runs **100% offline, deterministically, and in milliseconds**—with zero LLM
 
 ## Installation & Build
 
-### From Source (Rust Edition 2024)
+### Prebuilt Binaries (Recommended)
+
+Download the prebuilt archive (with `SHA256SUMS.txt`) for Linux, macOS (Apple Silicon), or Windows from **[GitHub Releases](https://github.com/Stefano12467/SkillRadar/releases)** and place `skillradar` (or `skillradar.exe`) on your `PATH`.
+
+### Install via Cargo (Rust >= 1.85)
 
 ```bash
-cargo build --release
+cargo install --git https://github.com/Stefano12467/SkillRadar --locked
 ```
 
-On Windows, copy the standalone binary:
+### Build from Source
 
-```powershell
-Copy-Item target\release\skillradar.exe .\skillradar.exe
+```bash
+git clone https://github.com/Stefano12467/SkillRadar.git
+cd SkillRadar
+cargo build --release
 ```
 
 ### Universal Skill Installation (`skills/skill-radar/SKILL.md`)
@@ -46,9 +52,9 @@ Copy `skills/skill-radar` into any agent's skills directory:
 
 ## Real Terminal Output
 
-Captured directly from `skillradar.exe` against the repository's synthetic test fixtures (`tests/fixtures/`) and self-hosted universal skill (`skills/skill-radar/`):
+Captured directly from `skillradar` against the repository's synthetic test fixtures (`tests/fixtures/`) and self-hosted universal skill (`skills/skill-radar/`):
 
-### `skillradar.exe --no-color --no-global scan tests/fixtures`
+### `skillradar --no-color --no-global scan tests/fixtures`
 
 ```text
 === SkillRadar Scan Summary ===
@@ -93,7 +99,7 @@ Top Security & Portability Findings:
   ... and 13 more finding(s). Run `skillradar audit` for full details.
 ```
 
-### `skillradar.exe --no-color --no-global budget tests/fixtures`
+### `skillradar --no-color --no-global budget tests/fixtures`
 
 ```text
 === SkillRadar Context Budget Report ===
@@ -125,7 +131,7 @@ Per-Skill Warnings:
   [WARN] obese-frontmatter: Body uses 9546 tokens (>4000); progressive loading cost is high
 ```
 
-### `skillradar.exe --no-color --no-global collisions tests/fixtures`
+### `skillradar --no-color --no-global collisions tests/fixtures`
 
 ```text
 === SkillRadar Trigger Collision Analysis ===
@@ -141,7 +147,7 @@ MEDIUM  54.0%       k8s-deploy-manager  kube-release-deployer  deploy, charts, h
        Terms: deploy, charts, helm, kubernetes, microservices, production, readiness, rollback
 ```
 
-### `skillradar.exe --no-color --no-global audit --strict skills/skill-radar`
+### `skillradar --no-color --no-global audit --strict skills/skill-radar`
 
 ```text
 === SkillRadar OWASP AST10 Security & Portability Audit ===
@@ -205,16 +211,20 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Install SkillRadar
+        run: |
+          mkdir -p /tmp/skillradar
+          curl -fsSL https://github.com/Stefano12467/SkillRadar/releases/download/v0.1.0-alpha/skillradar-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /tmp/skillradar
+          sudo install -m 755 /tmp/skillradar/skillradar /usr/local/bin/skillradar
       - name: Run SkillRadar SARIF audit
         continue-on-error: true
-        run: cargo run --release -- --no-global --format sarif audit --strict skills/ > skillradar.sarif
+        run: skillradar --no-global --format sarif audit --strict skills/ > skillradar.sarif
       - name: Upload SARIF to GitHub Code Scanning
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: skillradar.sarif
       - name: Enforce strict gate
-        run: cargo run --release -- --no-global audit --strict skills/
+        run: skillradar --no-global audit --strict skills/
 ```
 
 ## Limitations
@@ -233,7 +243,6 @@ skillradar/
 ├── Cargo.lock
 ├── LICENSE
 ├── README.md
-├── skillradar.exe
 ├── skills/skill-radar/SKILL.md
 ├── src/
 │   ├── budget/mod.rs

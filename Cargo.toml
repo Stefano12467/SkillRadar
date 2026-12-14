@@ -4,8 +4,10 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
-description = "Zero-dependency offline linter, context budget analyzer, trigger collision detector, and OWASP AST10 security auditor for Agent Skills (SKILL.md)."
+description = "Zero-runtime-dependency, single-binary offline linter, context budget analyzer, trigger collision detector, and OWASP AST10 security auditor for Agent Skills (SKILL.md)."
 readme = "README.md"
+repository = "https://github.com/Stefano12467/SkillRadar"
+homepage = "https://github.com/Stefano12467/SkillRadar"
 keywords = ["ai-agents", "skills", "security", "owasp", "linter"]
 categories = ["command-line-utilities", "development-tools"]
 
